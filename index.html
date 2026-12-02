@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Наш уголок 💕</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #FFF5F8; color: #4A3F4A; overscroll-behavior: none; }
+  #app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ЭКРАН ПОДКЛЮЧЕНИЯ */
+  #connect-screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 16px; text-align: center; }
+  #connect-screen h1 { font-size: 28px; margin: 0 0 8px; }
+  #connect-screen p { color: #9A8F9A; margin: 0 0 24px; font-size: 15px; }
+  .conn-card { background: white; border-radius: 20px; padding: 24px; width: 100%; max-width: 360px; box-shadow: 0 8px 30px rgba(200,150,180,0.15); display: flex; flex-direction: column; gap: 14px; }
+  .btn { border: none; border-radius: 14px; padding: 14px 18px; font-size: 16px; font-weight: 600; cursor: pointer; background: linear-gradient(135deg,#FFB6C1,#FF8FAB); color: white; transition: transform .1s, opacity .2s; }
+  .btn:active { transform: scale(0.97); }
+  .btn.secondary { background: #F0E6F0; color: #6A5A6A; }
+  .input { border: 2px solid #F0E6F0; border-radius: 14px; padding: 14px 16px; font-size: 16px; width: 100%; outline: none; background: #FFFBFE; transition: border-color .2s; }
+  .input:focus { border-color: #FFB6C1; }
+  .code-display { font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #FF8FAB; text-align: center; padding: 12px; background: #FFF0F5; border-radius: 14px; user-select: all; -webkit-user-select: all; }
+  .divider { display: flex; align-items: center; gap: 10px; color: #C8BCC8; font-size: 13px; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #F0E6F0; }
+
+  /* ГЛАВНЫЙ ЭКРАН */
+  #main-screen { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+  #main-screen.active { display: flex; }
+  .tab-content { flex: 1; overflow-y: auto; display: none; padding: 16px; padding-bottom: 90px; }
+  .tab-content.active { display: block; }
+  .tab-content h2 { font-size: 20px; margin: 0 0 16px; }
+
+  /* ПЛАНИРОВЩИК */
+  .planner-wrap { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+  .planner-cols { display: flex; gap: 10px; flex: 1; min-height: 0; }
+  .col { flex: 1; border-radius: 18px; padding: 10px; min-height: 200px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .col.danya { background: linear-gradient(180deg,#DCEBFB,#C5DCF7); }
+  .col.vlada { background: linear-gradient(180deg,#FBE0EC,#F7C8DB); }
+  .col-title { font-size: 13px; font-weight: 700; text-align: center; padding: 4px 0 8px; opacity: .8; }
+  .col-empty { font-size: 12px; text-align: center; color: #999; opacity: .6; padding: 20px 4px; }
+  .task-card { background: white; border-radius: 12px; padding: 10px; font-size: 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); touch-action: manipulation; user-select: none; -webkit-user-select: none; flex-wrap: wrap; }
+  .task-card .emoji { font-size: 18px; }
+  .task-card .txt { flex: 1; word-break: break-word; }
+  .task-card .del { color: #FF8FAB; font-weight: bold; padding: 0 4px; cursor: pointer; font-size: 18px; }
+  .move-btns { display: flex; gap: 4px; width: 100%; margin-top: 4px; }
+  .move-btn { flex: 1; background: #F8F2F8; border: none; padding: 6px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #9A8F9A; cursor: pointer; transition: all .15s; }
+  .move-btn:active { background: #FFB6C1; color: white; }
+  .add-task-box { background: white; border-radius: 18px; padding: 12px; box-shadow: 0 4px 20px rgba(200,150,180,0.12); display: flex; flex-direction: column; gap: 10px; }
+  .emoji-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+  .emoji-opt { font-size: 20px; padding: 6px 8px; border-radius: 10px; background: #F8F2F8; cursor: pointer; border: 2px solid transparent; transition: all .15s; }
+  .emoji-opt.selected { border-color: #FF8FAB; background: #FFE4EE; }
+  .add-row { display: flex; gap: 8px; }
+  .add-row .input { flex: 1; padding: 12px; }
+  .add-row .btn { padding: 12px 16px; font-size: 20px; }
+
+  /* КАЛЕНДАРЬ (Таймлайн) */
+  .timeline-box { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 8px 30px rgba(200,150,180,0.15); display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .timeline-photos { display: flex; align-items: center; justify-content: center; width: 100%; gap: 10px; position: relative; }
+  .photo-circle { width: 90px; height: 90px; border-radius: 50%; background: #F8F2F8; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; border: 3px dashed #FFB6C1; color: #FF8FAB; font-size: 11px; font-weight: 600; text-align: center; position: relative; flex-shrink: 0; }
+  .photo-circle img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: none; }
+  .photo-circle.has-img img { display: block; }
+  .photo-circle.has-img { border-style: solid; border-color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .connector-line { flex: 1; height: 2px; background: #FFB6C1; position: relative; display: flex; align-items: center; justify-content: center; max-width: 100px; }
+  .heart-center { position: absolute; background: white; padding: 4px; border-radius: 50%; font-size: 20px; top: -12px; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  .timeline-text { font-size: 18px; font-weight: 700; color: #FF8FAB; text-align: center; margin-top: 4px; }
+  .timeline-text small { display: block; font-size: 13px; color: #9A8F9A; font-weight: 400; margin-top: 4px; }
+  
+  .date-box { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 8px 30px rgba(200,150,180,0.15); display: flex; flex-direction: column; gap: 16px; text-align: center; }
+  .date-selects { display: flex; gap: 8px; }
+  .date-selects select { flex: 1; border: 2px solid #F0E6F0; border-radius: 12px; padding: 12px 8px; font-size: 16px; outline: none; background: #FFFBFE; color: #4A3F4A; appearance: none; text-align: center; font-weight: 600; }
+  .date-selects select:focus { border-color: #FFB6C1; }
+
+  /* ХОТЕЛКИ */
+  .wish-avatars { display: flex; gap: 16px; justify-content: center; padding: 20px 0; }
+  .wish-avatar { flex: 1; max-width: 160px; background: white; border-radius: 22px; padding: 20px 12px; text-align: center; cursor: pointer; box-shadow: 0 6px 24px rgba(200,150,180,0.15); transition: transform .15s; border: 3px solid transparent; }
+  .wish-avatar:active { transform: scale(0.96); }
+  .wish-avatar .big-emoji { font-size: 56px; display: block; margin-bottom: 8px; }
+  .wish-avatar .name { font-weight: 700; font-size: 15px; }
+  .wish-detail { display: none; }
+  .wish-detail.active { display: block; }
+  .wish-back { font-size: 14px; color: #FF8FAB; font-weight: 600; margin-bottom: 16px; cursor: pointer; display: inline-block; }
+  .wish-item { background: white; border-radius: 16px; padding: 12px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+  .wish-item img { width: 70px; height: 70px; border-radius: 12px; object-fit: cover; background: #F8F2F8; flex-shrink: 0; }
+  .wish-item .noimg { width: 70px; height: 70px; border-radius: 12px; background: #F8F2F8; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+  .wish-item .info { flex: 1; min-width: 0; }
+  .wish-item .info a { color: #FF8FAB; font-size: 13px; word-break: break-all; text-decoration: none; }
+  .wish-item .info .note { font-size: 13px; color: #6A5A6A; margin-bottom: 4px; word-break: break-word; }
+  .wish-item .del { color: #FF8FAB; font-weight: bold; padding: 8px; cursor: pointer; font-size: 18px; }
+
+  /* МОДАЛКА */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: flex-end; justify-content: center; z-index: 100; }
+  .modal-bg.active { display: flex; }
+  .modal { background: white; border-radius: 24px 24px 0 0; padding: 20px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .modal h3 { margin: 0; font-size: 18px; }
+  .file-input { display: none; }
+  .file-label { border: 2px dashed #FFB6C1; border-radius: 14px; padding: 16px; text-align: center; font-size: 14px; color: #FF8FAB; cursor: pointer; }
+  .preview-img { max-width: 100%; max-height: 160px; border-radius: 12px; margin-top: 8px; display: none; }
+
+  /* НАВИГАЦИЯ */
+  #nav { position: fixed; bottom: 0; left: 0; right: 0; height: 72px; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); display: none; align-items: center; justify-content: space-around; border-top: 1px solid #F0E6F0; padding-bottom: env(safe-area-inset-bottom); z-index: 50; }
+  #nav.active { display: flex; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; cursor: pointer; padding: 8px; font-size: 11px; color: #B8A8B8; font-weight: 600; transition: color .2s; }
+  .nav-btn .emoji { font-size: 24px; transition: transform .2s; }
+  .nav-btn.active { color: #FF8FAB; }
+  .nav-btn.active .emoji { transform: scale(1.15); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ЭКРАН ПОДКЛЮЧЕНИЯ -->
+  <div id="connect-screen">
+    <div style="font-size:64px;">💕</div>
+    <h1>Наш уголок</h1>
+    <p id="conn-status">Свяжите два устройства, чтобы всё было общим</p>
+    <div class="conn-card">
+      <button class="btn" id="btn-generate">✨ Сгенерировать партнёрский код</button>
+      <div id="generated-box" style="display:none;">
+        <div class="code-display" id="generated-code"></div>
+        <p style="font-size:13px;color:#9A8F9A;margin:8px 0 0;">Введите этот код на втором устройстве</p>
+      </div>
+      <div class="divider">или</div>
+      <input class="input" id="input-code" placeholder="Ввести партнёрский код" maxlength="6" style="text-transform:uppercase;text-align:center;letter-spacing:4px;font-weight:700;">
+      <button class="btn secondary" id="btn-connect">Подключиться</button>
+    </div>
+  </div>
+
+  <!-- ГЛАВНЫЙ ЭКРАН -->
+  <div id="main-screen">
+    <!-- ПЛАНИРОВЩИК -->
+    <div class="tab-content active" id="tab-planner">
+      <h2>📋 Задачи на сегодня</h2>
+      <div class="planner-wrap">
+        <div class="planner-cols">
+          <div class="col danya" id="col-danya"><div class="col-title">Даня</div></div>
+          <div class="col vlada" id="col-vlada"><div class="col-title">Влада</div></div>
+        </div>
+        <div class="add-task-box">
+          <div class="emoji-picker" id="emoji-picker"></div>
+          <div class="add-row">
+            <input class="input" id="task-input" placeholder="Новая задача...">
+            <button class="btn" id="btn-add-task">＋</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- КАЛЕНДАРЬ -->
+    <div class="tab-content" id="tab-calendar">
+      <h2>📅 Наша история</h2>
+      
+      <!-- Новый таймлайн -->
+      <div class="timeline-box">
+        <div class="timeline-photos">
+          <div class="photo-circle" id="photo-danya" onclick="document.getElementById('upload-danya').click()">
+            <span>Добавить<br>фото</span>
+            <img id="img-danya" src="">
+          </div>
+          <div class="connector-line">
+            <div class="heart-center">❤️</div>
+          </div>
+          <div class="photo-circle" id="photo-vlada" onclick="document.getElementById('upload-vlada').click()">
+            <span>Добавить<br>фото</span>
+            <img id="img-vlada" src="">
+          </div>
+        </div>
+        <div class="timeline-text" id="timeline-text">
+          Выберите дату вашего знакомства 👇
+        </div>
+      </div>
+
+      <!-- Скрытые инпуты для загрузки фото -->
+      <input type="file" id="upload-danya" accept="image/*" style="display:none" onchange="uploadTimelinePhoto('danya', this)">
+      <input type="file" id="upload-vlada" accept="image/*" style="display:none" onchange="uploadTimelinePhoto('vlada', this)">
+
+      <!-- Дата -->
+      <div class="date-box">
+        <div style="font-size:14px;color:#9A8F9A;">Когда вы начали встречаться?</div>
+        <div class="date-selects">
+          <select id="sel-day"></select>
+          <select id="sel-month"></select>
+          <select id="sel-year"></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ХОТЕЛКИ -->
+    <div class="tab-content" id="tab-wishlist">
+      <h2>💝 Хотелки</h2>
+      <div class="wish-avatars" id="wish-avatars">
+        <div class="wish-avatar" data-person="danya"><span class="big-emoji">👦</span><div class="name">Даня</div></div>
+        <div class="wish-avatar" data-person="vlada"><span class="big-emoji">👧</span><div class="name">Влада</div></div>
+      </div>
+      <div class="wish-detail" id="wish-detail-danya">
+        <span class="wish-back" data-back="1">← назад</span>
+        <h3 style="margin-top:0;">Хотелки Дани</h3>
+        <div id="wish-list-danya"></div>
+        <button class="btn" style="width:100%;margin-top:8px;" data-add="danya">＋ Добавить хотелку</button>
+      </div>
+      <div class="wish-detail" id="wish-detail-vlada">
+        <span class="wish-back" data-back="1">← назад</span>
+        <h3 style="margin-top:0;">Хотелки Влады</h3>
+        <div id="wish-list-vlada"></div>
+        <button class="btn" style="width:100%;margin-top:8px;" data-add="vlada">＋ Добавить хотелку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+  <nav id="nav">
+    <button class="nav-btn active" data-tab="planner"><span class="emoji">📋</span>Планировщик</button>
+    <button class="nav-btn" data-tab="calendar"><span class="emoji">📅</span>Календарь</button>
+    <button class="nav-btn" data-tab="wishlist"><span class="emoji">💝</span>Хотелки</button>
+  </nav>
+</div>
+
+<!-- МОДАЛКА ДОБАВЛЕНИЯ ХОТЕЛКИ -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3>💝 Новая хотелка</h3>
+    <label class="file-label" for="file-input">📷 Добавить фотографию</label>
+    <input type="file" class="file-input" id="file-input" accept="image/*">
+    <img class="preview-img" id="preview-img">
+    <input class="input" id="wish-link" placeholder="Ссылка или артикул">
+    <input class="input" id="wish-note" placeholder="Заметка (необязательно)">
+    <button class="btn" id="btn-save-wish">Сохранить</button>
+    <button class="btn secondary" id="btn-cancel-wish">Отмена</button>
+  </div>
+</div>
+
+<!-- ПОДКЛЮЧЕНИЕ FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD3FKKsoZGVEhz9x6vEnmXLWdT_rJfV5tU",
+  authDomain: "lovelov-6d058.firebaseapp.com",
+  databaseURL: "https://lovelov-6d058-default-rtdb.firebaseio.com",
+  projectId: "lovelov-6d058",
+  storageBucket: "lovelov-6d058.firebasestorage.app",
+  messagingSenderId: "823387952618",
+  appId: "1:823387952618:web:76f3e1c6914c66afae4e93"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let roomCode = localStorage.getItem('roomCode');
+let tasks = [];
+let wishes = { danya: [], vlada: [] };
+let timeline = { photoDanya: null, photoVlada: null, startDate: null };
+
+// ================= ПОДКЛЮЧЕНИЕ =================
+function showMain() {
+  document.getElementById('connect-screen').style.display = 'none';
+  document.getElementById('main-screen').classList.add('active');
+  document.getElementById('nav').classList.add('active');
+  renderAll();
+}
+
+function syncData(code) {
+  const tasksRef = ref(db, `rooms/${code}/tasks`);
+  onValue(tasksRef, (snapshot) => {
+    const data = snapshot.val();
+    tasks = data ? Object.values(data) : [];
+    renderTasks();
+  });
+
+  const wishesRef = ref(db, `rooms/${code}/wishes`);
+  onValue(wishesRef, (snapshot) => {
+    const data = snapshot.val();
+    wishes = { danya: [], vlada: [] };
+    if (data) {
+      if (data.danya) wishes.danya = Object.values(data.danya);
+      if (data.vlada) wishes.vlada = Object.values(data.vlada);
+    }
+    renderWishes();
+  });
+
+  const timelineRef = ref(db, `rooms/${code}/timeline`);
+  onValue(timelineRef, (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+      timeline = data;
+      renderTimeline();
+    }
+  });
+
+  showMain();
+}
+
+document.getElementById('btn-generate').onclick = () => {
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  localStorage.setItem('roomCode', code);
+  roomCode = code;
+  document.getElementById('generated-box').style.display = 'block';
+  document.getElementById('generated-code').textContent = code;
+  syncData(code);
+};
+
+document.getElementById('btn-connect').onclick = () => {
+  const inputVal = document.getElementById('input-code').value.trim().toUpperCase();
+  if (inputVal.length < 4) { alert('Введите код (минимум 4 символа)'); return; }
+  localStorage.setItem('roomCode', inputVal);
+  roomCode = inputVal;
+  syncData(inputVal);
+};
+
+if (roomCode) { syncData(roomCode); }
+
+// ================= НАВИГАЦИЯ =================
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  };
+});
+
+// ================= ПЛАНИРОВЩИК =================
+const EMOJIS = ['🍳','🧽','🧺','🛒','🗑️','🐾','💻','❤️','💊','🏠','⭐','✨'];
+let selectedEmoji = '✨';
+
+function renderEmojiPicker() {
+  const picker = document.getElementById('emoji-picker');
+  picker.innerHTML = '';
+  EMOJIS.forEach(e => {
+    const span = document.createElement('span');
+    span.className = 'emoji-opt' + (e === selectedEmoji ? ' selected' : '');
+    span.textContent = e;
+    span.onclick = () => { selectedEmoji = e; renderEmojiPicker(); };
+    picker.appendChild(span);
+  });
+}
+
+function renderTasks() {
+  ['danya','vlada'].forEach(owner => {
+    const col = document.getElementById('col-' + owner);
+    [...col.children].forEach(ch => { if (!ch.classList.contains('col-title')) ch.remove(); });
+    
+    const filtered = tasks.filter(t => t.owner === owner);
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'col-empty';
+      empty.textContent = 'пока пусто';
+      col.appendChild(empty);
+    }
+    
+    filtered.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'task-card';
+      el.innerHTML = `
+        <span class="emoji">${t.emoji}</span>
+        <span class="txt">${escapeHtml(t.text)}</span>
+        <span class="del">×</span>
+        <div class="move-btns">
+          <button class="move-btn" data-owner="danya">→ Даня</button>
+          <button class="move-btn" data-owner="vlada">→ Влада</button>
+        </div>
+      `;
+      el.querySelector('.del').onclick = () => { remove(ref(db, `rooms/${roomCode}/tasks/${t.id}`)); };
+      el.querySelectorAll('.move-btn').forEach(btn => {
+        btn.onclick = () => { set(ref(db, `rooms/${roomCode}/tasks/${t.id}/owner`), btn.dataset.owner); };
+      });
+      col.appendChild(el);
+    });
+  });
+}
+
+document.getElementById('btn-add-task').onclick = () => {
+  const input = document.getElementById('task-input');
+  const text = input.value.trim();
+  if (!text) return;
+  const newTaskRef = push(ref(db, `rooms/${roomCode}/tasks`));
+  set(newTaskRef, { id: newTaskRef.key, text: text, emoji: selectedEmoji, owner: 'danya' });
+  input.value = '';
+};
+
+// ================= КАЛЕНДАРЬ И ТАЙМЛАЙН =================
+const selDay = document.getElementById('sel-day');
+const selMonth = document.getElementById('sel-month');
+const selYear = document.getElementById('sel-year');
+const months = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+function initCalendar() {
+  const today = new Date();
+  for (let y = 2000; y <= today.getFullYear(); y++) {
+    const opt = document.createElement('option'); opt.value = y; opt.textContent = y;
+    if (y === today.getFullYear()) opt.selected = true;
+    selYear.appendChild(opt);
+  }
+  months.forEach((m, i) => {
+    const opt = document.createElement('option'); opt.value = i + 1; opt.textContent = m;
+    if (i === today.getMonth()) opt.selected = true;
+    selMonth.appendChild(opt);
+  });
+  for (let d = 1; d <= 31; d++) {
+    const opt = document.createElement('option'); opt.value = d; opt.textContent = d;
+    if (d === today.getDate()) opt.selected = true;
+    selDay.appendChild(opt);
+  }
+}
+
+function renderTimeline() {
+  if (timeline.photoDanya) {
+    document.getElementById('img-danya').src = timeline.photoDanya;
+    document.getElementById('photo-danya').classList.add('has-img');
+  }
+  if (timeline.photoVlada) {
+    document.getElementById('img-vlada').src = timeline.photoVlada;
+    document.getElementById('photo-vlada').classList.add('has-img');
+  }
+  
+  if (timeline.startDate) {
+    const dateObj = new Date(timeline.startDate);
+    selDay.value = dateObj.getDate();
+    selMonth.value = dateObj.getMonth() + 1;
+    selYear.value = dateObj.getFullYear();
+    updateTimelineText(timeline.startDate);
+  }
+}
+
+function updateTimelineText(dateStr) {
+  const dateObj = new Date(dateStr);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((today - dateObj) / (1000*60*60*24));
+  if (diff >= 0) {
+    document.getElementById('timeline-text').innerHTML = `Вот столько мы уже вместе:<br><span style="font-size:32px;">${diff} ${plural(diff,'день','дня','дней')}</span>`;
+  } else {
+    document.getElementById('timeline-text').innerHTML = `Дата в будущем 🤔`;
+  }
+}
+
+function saveTimelineDate() {
+  const d = parseInt(selDay.value);
+  const m = parseInt(selMonth.value);
+  const y = parseInt(selYear.value);
+  const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  
+  set(ref(db, `rooms/${roomCode}/timeline/startDate`), dateStr);
+  updateTimelineText(dateStr);
+}
+
+[selDay, selMonth, selYear].forEach(sel => sel.onchange = saveTimelineDate);
+
+window.uploadTimelinePhoto = function(person, inputEl) {
+  const file = inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 400;
+      let scale = Math.min(1, MAX_WIDTH / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const base64 = canvas.toDataURL('image/jpeg', 0.7);
+      
+      const path = person === 'danya' ? 'photoDanya' : 'photoVlada';
+      set(ref(db, `rooms/${roomCode}/timeline/${path}`), base64);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function plural(n, one, few, many) {
+  const mod10 = n % 10, mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+  return many;
+}
+
+// ================= ХОТЕЛКИ =================
+function renderWishes() {
+  ['danya','vlada'].forEach(person => {
+    const list = document.getElementById('wish-list-' + person);
+    list.innerHTML = '';
+    const items = wishes[person] || [];
+    if (items.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:#9A8F9A;font-size:13px;padding:20px;">Пока пусто — добавь первую хотелку 💫</div>';
+      return;
+    }
+    items.forEach(w => {
+      const el = document.createElement('div');
+      el.className = 'wish-item';
+      el.innerHTML = `
+        ${w.photo ? `<img src="${w.photo}">` : `<div class="noimg">🎁</div>`}
+        <div class="info">
+          ${w.note ? `<div class="note">${escapeHtml(w.note)}</div>` : ''}
+          ${w.link ? `<a href="${escapeHtml(w.link)}" target="_blank">${escapeHtml(w.link)}</a>` : ''}
+        </div>
+        <span class="del">×</span>`;
+      el.querySelector('.del').onclick = () => { remove(ref(db, `rooms/${roomCode}/wishes/${person}/${w.id}`)); };
+      list.appendChild(el);
+    });
+  });
+}
+
+document.querySelectorAll('.wish-avatar').forEach(av => {
+  av.onclick = () => {
+    document.getElementById('wish-avatars').style.display = 'none';
+    document.getElementById('wish-detail-' + av.dataset.person).classList.add('active');
+  };
+});
+document.querySelectorAll('.wish-back').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.wish-detail').forEach(d => d.classList.remove('active'));
+    document.getElementById('wish-avatars').style.display = 'flex';
+  };
+});
+
+let currentPerson = null;
+let currentPhoto = null;
+const modalBg = document.getElementById('modal-bg');
+const fileInput = document.getElementById('file-input');
+const previewImg = document.getElementById('preview-img');
+
+document.querySelectorAll('[data-add]').forEach(btn => {
+  btn.onclick = () => {
+    currentPerson = btn.dataset.add;
+    currentPhoto = null;
+    fileInput.value = '';
+    previewImg.style.display = 'none';
+    document.getElementById('wish-link').value = '';
+    document.getElementById('wish-note').value = '';
+    modalBg.classList.add('active');
+  };
+});
+
+fileInput.onchange = () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 400;
+      let scale = Math.min(1, MAX_WIDTH / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      currentPhoto = canvas.toDataURL('image/jpeg', 0.7);
+      previewImg.src = currentPhoto;
+      previewImg.style.display = 'block';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+document.getElementById('btn-cancel-wish').onclick = () => modalBg.classList.remove('active');
+document.getElementById('btn-save-wish').onclick = () => {
+  const link = document.getElementById('wish-link').value.trim();
+  const note = document.getElementById('wish-note').value.trim();
+  if (!link && !note && !currentPhoto) { alert('Добавь фото, ссылку или заметку'); return; }
+  const newWishRef = push(ref(db, `rooms/${roomCode}/wishes/${currentPerson}`));
+  set(newWishRef, { id: newWishRef.key, photo: currentPhoto || null, link: link || null, note: note || null });
+  modalBg.classList.remove('active');
+};
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderAll() {
+  renderEmojiPicker();
+  renderTasks();
+  renderWishes();
+  initCalendar();
+  renderTimeline();
+}
+</script>
+</body>
+</html>
